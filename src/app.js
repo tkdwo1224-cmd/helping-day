@@ -2,12 +2,13 @@ import catalog from "../data/actions.json";
 import * as E from "./engine.js";
 import { openDb, exportData } from "./db.js";
 import * as N from "./native.js";
-const VERSION = "0.1.0", CONSENT = "demo-1";
+import * as V from "./voc.js";
+const VERSION = "0.2.0", CONSENT = "demo-1";
 const actions = catalog.actions, byId = new Map(actions.map(a => [a.id, a]));
 const QS = [["with", "혼자가 편한가요, 같이가 편한가요?", "혼자", "같이"], ["size", "어느 쪽이 덜 부담스럽나요?", "짧게 자주", "길게 가끔"], ["body", "지쳤을 때 무엇이 더 끌리나요?", "몸을 움직이기", "가만히 쉬기"], ["when", "언제가 더 여유롭나요?", "일과 시작 전", "일과 끝난 뒤"], ["tone", "어떤 말투가 좋나요?", "부드럽게", "짧고 분명하게"]];
 const GOALS = ["사업 준비", "공부", "작품 만들기", "체력 기르기"];
 const root = document.getElementById("app");
-let db, offset = 0, tab = "today", draft, day, busy = false, queue = Promise.resolve();
+let db, offset = 0, tab = "today", from = "today", draft, day, busy = false, queue = Promise.resolve();
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const now = () => Date.now() + offset;
 const stamp = () => ({ created_at: new Date(now()).toISOString(), simulated: offset !== 0, app_version: VERSION });
@@ -24,8 +25,8 @@ function scene(p, rel, mood, at) {
   const f = at == null ? "" : `<div class="flag ${pct(at) < 14 ? "l" : pct(at) > 86 ? "r" : ""}" style="left:${pct(at)}%"><span>${E.clock(w + at)}</span></div>`;
   return `<div class="scene ${mood}"><div class="track"><div class="past" style="width:${x}%"></div>${f}${pal(mood, Math.max(12, Math.min(88, x)))}</div><div class="ends"><span>기상 ${esc(p.wake)}</span><span>잠 ${E.clock(w + bed)}</span></div></div>`;
 }
-const nav = () => `<nav>${[["today", "오늘"], ["log", "기록"], ["set", "설정"]].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
-function shell(body) { page(`<main>${body}</main>${nav()}`); on("[data-tab]", e => { tab = e.dataset.tab; render(); }); }
+const nav = () => `<nav>${[["today", "오늘"], ["log", "기록"], ["voc", "불편함"], ["set", "설정"]].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ""}>${t}</button>`).join("")}</nav>`;
+function shell(body) { page(`<main>${body}</main>${nav()}`); on("[data-tab]", e => { if (tab !== "voc") from = tab; tab = e.dataset.tab; render(); }); }
 
 // ---------- 처음 ----------
 function welcome() {
@@ -73,7 +74,7 @@ async function draw() {
   day = await load();
   if (!day) { draft = { goal: "", wake: "07:00", start: "09:00", end: "18:00", sleep: 7, answers: {} }; return welcome(); }
   draft = { ...day.profile, answers: { ...day.profile.answers } }; for (const k of ["id", "seq", "created_at", "simulated", "app_version"]) delete draft[k];
-  if (tab === "log") return logView(); if (tab === "set") return settings();
+  if (tab === "log") return logView(); if (tab === "voc") return vocView(); if (tab === "set") return settings();
   const p = day.pending;
   if (p && p.day !== day.today.key) return check(p, true);
   if (!day.state) return morning();
@@ -128,9 +129,25 @@ function logView() {
     const l = day.days.get(k), s = l.find(x => day.of(x, "accept")); if (!s) return l.length >= 3 && l.every(x => day.of(x, "refuse")) ? ["rest", "쉼", null] : ["", "답 없음", l.at(-1)];
     return day.of(s, "done") ? ["done", "함", s] : day.of(s, "not_done") ? ["miss", "못 함", s] : ["miss", "아직", s];
   };
-  const best = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0], pre = `${esc(day.profile.goal)} 시작하기 전에`;
-  const [k, s] = [best(day.w.kind), best(day.w.slot)];
-  shell(`<div class="pad"><h1>기록</h1>${keys.length ? `<section class="sec"><h2>최근 4주</h2><div class="days">${keys.slice(-28).map(x => `<i class="${info(x)[0]}" title="${x} ${info(x)[1]}">${+x.slice(8)}</i>`).join("")}</div><div class="key"><span><b class="d"></b>함</span><span><b></b>고르고 못 함</span><span><b class="r"></b>쉼</span></div></section><section class="sec"><h2>비서가 배운 것</h2>${day.answered < 3 ? '<p class="sub" style="margin-top:8px">3일쯤 쓰면 나에게 맞는 방식이 보이기 시작해요.</p>' : `<ul style="margin-top:4px"><li><span>잘 받아들이는 것</span><span>${E.KIND[k[0]]}</span></li><li><span>잘 받아들이는 때</span><span>${s[0] === "pre" ? pre : E.SLOT[s[0]]}</span></li></ul>`}</section><section class="sec"><h2>지난 한마디</h2><ul style="margin-top:4px">${keys.slice(-10).reverse().map(x => { const i = info(x); return `<li><span>${i[2] ? esc(E.actionName(byId.get(i[2].action_id), day.profile.goal)) : "아무것도 안 한 날"}</span><span>${i[1]}</span></li>`; }).join("")}</ul></section>` : '<p class="sub" style="margin-top:10px">첫 한마디를 받으면 여기에 쌓여요.</p>'}</div>`);
+  const ev = E.evidence(day.sugg, day.resp), when = s => s === "pre" ? `${esc(day.profile.goal)} 시작하기 전에` : E.SLOT[s];
+  shell(`<div class="pad"><h1>기록</h1>${keys.length ? `<section class="sec"><h2>최근 4주</h2><div class="days">${keys.slice(-28).map(x => `<i class="${info(x)[0]}" title="${x} ${info(x)[1]}">${+x.slice(8)}</i>`).join("")}</div><div class="key"><span><b class="d"></b>함</span><span><b></b>고르고 못 함</span><span><b class="r"></b>쉼</span></div></section><section class="sec"><h2>언제 잘 되나요</h2>${ev.length ? `<ul style="margin-top:4px">${ev.map(e => `<li><span>${when(e.slot)}<br><span class="fine">${e.n < E.ENOUGH ? `아직 몰라요. ${E.ENOUGH - e.n}번 더 해보면 짐작할 수 있어요` : e.done / e.n >= 0.8 ? "잘 맞는 때 같아요" : e.done / e.n <= 0.4 ? "잘 안 맞는 때 같아요" : "반반이에요"}</span></span><span>${e.n}번 중 ${e.done}번</span></li>`).join("")}</ul>` : '<p class="sub" style="margin-top:8px">“했어요”나 “못 했어요”를 누르면 여기에 쌓여요.</p>'}</section><section class="sec"><h2>지난 한마디</h2><ul style="margin-top:4px">${keys.slice(-10).reverse().map(x => { const i = info(x); return `<li><span>${i[2] ? esc(E.actionName(byId.get(i[2].action_id), day.profile.goal)) : "아무것도 안 한 날"}</span><span>${i[1]}</span></li>`; }).join("")}</ul></section>` : '<p class="sub" style="margin-top:10px">첫 한마디를 받으면 여기에 쌓여요.</p>'}</div>`);
+}
+// ---------- 불편함 ----------
+const SCREEN = { today: "오늘", log: "기록", set: "설정", voc: "불편함" };
+async function vocView() {
+  const list = V.vocList(await db.all("voc"), await db.all("voc_event")), open = list.filter(v => !v.solved), unsent = open.filter(v => !v.sent), solved = list.filter(v => v.solved), top = V.counts(open);
+  const row = v => `<li><span>${V.VOC_KIND[v.kind]}${v.text ? `<br><span class="sub">${esc(v.text)}</span>` : ""}<br><span class="fine">${v.day} ${v.screen}, ${v.app_version} 버전${v.sent ? ", 보냄" : ""}${!v.solved && v.app_version !== VERSION ? ". 새 버전에서 확인해 주세요" : ""}</span></span><button class="mini" data-id="${v.id}" data-to="${v.solved ? "reopened" : "solved"}">${v.solved ? "다시 불편해요" : "해결됐어요"}</button></li>`;
+  shell(`<div class="pad"><h1>무엇이 불편했나요?</h1><p class="sub" style="margin-top:8px">하나만 누르면 바로 남아요. ${SCREEN[from]} 화면에서 온 것도 함께 적어둘게요.</p><label style="margin-top:18px">자세히 (안 써도 돼요)<input type="text" id="vt" maxlength="100"></label><div class="chips" style="margin-top:12px">${Object.entries(V.VOC_KIND).map(([k, t]) => `<button data-k="${k}">${t}</button>`).join("")}</div><p class="fine" id="vm" role="status" style="min-height:20px;margin:10px 0 8px"></p>
+${open.length ? `<section class="sec"><h2>아직 불편한 것 ${open.length}건</h2><p class="sub">가장 많은 이유는 “${V.VOC_KIND[top[0][0]]}” ${top[0][1]}건이에요.</p><ul>${open.map(row).join("")}</ul></section><section class="sec stack"><h2>고쳐달라고 보내기</h2><button class="main" id="cp">모두 복사하기</button>${unsent.length ? `<button id="gh">GitHub에 ${unsent.length}건 보내기</button>` : ""}<p class="fine">저장소가 공개 상태면 GitHub에 보낸 글을 누구나 볼 수 있어요.</p></section>` : ""}${solved.length ? `<section class="sec"><h2>해결된 것 ${solved.length}건</h2><ul>${solved.map(row).join("")}</ul></section>` : ""}</div>`);
+  const mark = (id, type) => db.add("voc_event", { voc_id: id, type, ...stamp() }), say = t => { root.querySelector("#vm").textContent = t; };
+  on("[data-k]", async b => {
+    const s = day.mine.at(-1);
+    await db.add("voc", { kind: b.dataset.k, text: root.querySelector("#vt").value.trim() || null, screen: SCREEN[from], day: day.today.key, suggestion_id: s?.id || null, context: s ? byId.get(s.action_id).name.replace("{g}", "목표") : null, ...stamp() });
+    await draw(); say(`“${V.VOC_KIND[b.dataset.k]}” 남겼어요.`);
+  });
+  on("[data-id]", async b => { await mark(b.dataset.id, b.dataset.to); await draw(); });
+  on("#cp", async () => { const ok = await N.copy(V.vocText(open)); const b = root.querySelector("#cp"); b.textContent = ok ? "복사했어요. 대화창에 붙여 넣으세요" : "복사하지 못했어요. 다시 눌러주세요"; });
+  on("#gh", async () => { const { url, items } = V.issueUrl(unsent, day.today.key); window.open(url, "_blank"); for (const v of items) await mark(v.id, "sent"); await draw(); });
 }
 // ---------- 설정 ----------
 async function settings() {

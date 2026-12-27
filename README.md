@@ -23,6 +23,9 @@
 | `tools/build_db.py` | 내보낸 기록을 모아 분석용 DB를 만듭니다 |
 | `test/` | 자동 검사. 하나라도 틀리면 앱이 만들어지지 않습니다 |
 
+## 불편함 처리
+앱의 **불편함** 탭에서 남기고, 모아서 [GitHub Issues](https://github.com/tkdwo1224-cmd/helping-day/issues?q=label%3Avoc)로 보냅니다. 고친 버전을 설치한 뒤 앱에서 "해결됐어요"를 누르고, 이슈의 체크박스도 표시합니다.
+
 ## 기록 분석
 앱에서 기록을 내보내 `data/exports`에 넣고 실행합니다.
 

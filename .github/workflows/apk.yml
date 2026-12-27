@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  issues: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -28,4 +29,5 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view demo >/dev/null 2>&1 || gh release create demo --title "데모 앱" --notes "휴대폰에서 hanmadi-demo.apk를 받아 설치하세요." --prerelease
+          gh label create voc --description "앱에서 보낸 불편함" --color F2B84B --force || true
           gh release upload demo hanmadi-demo.apk --clobber

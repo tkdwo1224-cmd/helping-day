@@ -4,7 +4,7 @@
 """
 import json, pathlib, sqlite3, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TABLES = ["consent", "profile", "day_state", "suggestion", "response"]
+TABLES = ["consent", "profile", "day_state", "suggestion", "response", "voc", "voc_event"]
 
 def build(exports, target):
     target.parent.mkdir(exist_ok=True); target.unlink(missing_ok=True)
@@ -18,7 +18,7 @@ def build(exports, target):
         db.execute("INSERT INTO app_user VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET last_export_at=excluded.last_export_at, app_version=excluded.app_version", (d["user_id"], d["exported_at"], d["app_version"]))
         for t in TABLES:
             cols = [c[1] for c in db.execute(f"PRAGMA table_info({t})")]
-            for r in d["tables"][t]:
+            for r in d["tables"].get(t, []):
                 r = {**r, "user_id": d["user_id"]}
                 v = [json.dumps(r[c], ensure_ascii=False) if isinstance(r[c], (list, dict)) else r[c] for c in cols]
                 db.execute(f"INSERT OR IGNORE INTO {t} ({','.join(chr(34)+c+chr(34) for c in cols)}) VALUES ({','.join('?'*len(cols))})", v)

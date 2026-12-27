@@ -95,6 +95,13 @@ export function choose(actions, w, c, rnd = Math.random) {
   const e = canExplore ? EXPLORE : 0;
   return { ...pick, policy: random ? "random" : "best", propensity: Math.round(((pick === list[0] ? 1 - e : 0) + e / list.length) * 1e4) / 1e4, candidates: list };
 }
+// 기록 화면의 근거. 고른 제안 가운데 답이 나온 것만 센다.
+export const ENOUGH = 5;
+export function evidence(suggestions, responses) {
+  const did = new Map(responses.filter(r => r.type === "done" || r.type === "not_done").map(r => [r.suggestion_id, r.type === "done"])), m = {};
+  for (const s of suggestions) if (did.has(s.id)) { const e = m[s.slot] ??= { slot: s.slot, n: 0, done: 0 }; e.n++; e.done += did.get(s.id); }
+  return Object.values(m).sort((a, b) => b.n - a.n || b.done - a.done);
+}
 export function actionName(a, goal) { return a.name.replace("{g}", goal); }
 export function sentence(a, slot, goal, tone) {
   const when = slot === "pre" ? `${goal} ${SLOT.pre}` : SLOT[slot], n = actionName(a, goal);

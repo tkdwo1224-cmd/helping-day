@@ -17,6 +17,11 @@ CREATE TABLE suggestion (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES a
   FOREIGN KEY (action_id, catalog_version) REFERENCES action (id, catalog_version));
 CREATE TABLE response (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_user, suggestion_id TEXT NOT NULL REFERENCES suggestion,
   type TEXT NOT NULL CHECK (type IN ('accept','refuse','expire','done','not_done')), has_note INTEGER NOT NULL, created_at TEXT NOT NULL, simulated INTEGER NOT NULL, app_version TEXT NOT NULL);
+-- 불편함. 해결 여부는 voc_event의 마지막 solved/reopened로 정한다. 쓴 글은 내보내지 않는다.
+CREATE TABLE voc (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_user, kind TEXT NOT NULL CHECK (kind IN ('plain','mismatch','pointless','same','hard','broken','etc')),
+  has_text INTEGER NOT NULL, screen TEXT NOT NULL, day TEXT NOT NULL, suggestion_id TEXT, context TEXT, created_at TEXT NOT NULL, simulated INTEGER NOT NULL, app_version TEXT NOT NULL);
+CREATE TABLE voc_event (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES app_user, voc_id TEXT NOT NULL REFERENCES voc, type TEXT NOT NULL CHECK (type IN ('sent','solved','reopened')),
+  created_at TEXT NOT NULL, simulated INTEGER NOT NULL, app_version TEXT NOT NULL);
 CREATE INDEX response_by_suggestion ON response (suggestion_id);
 -- 하루 첫 제안만 비교한다. 답이 없는 날도 분모에 들어간다. 시험 도구로 만든 기록은 뺀다.
 CREATE VIEW first_offer AS SELECT s.user_id, s.day, s.policy, s.propensity, s.action_id, s.slot,

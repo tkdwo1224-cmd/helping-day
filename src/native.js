@@ -14,6 +14,11 @@ export async function remind(at, body) {
   return true;
 }
 export async function cancelReminders() { if (isApp) await LocalNotifications.cancel({ notifications: [{ id: 1 }] }); }
+export async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 아래 방법으로 한 번 더 */ }
+  const t = document.createElement("textarea"); t.value = text; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+  try { return document.execCommand("copy"); } catch { return false; } finally { t.remove(); }
+}
 export async function saveFile(name, text) {
   if (!isApp) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = name; a.click();

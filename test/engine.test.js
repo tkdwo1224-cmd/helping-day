@@ -48,3 +48,7 @@ test("한 때만 받아들이면 그 때로 옮겨간다", () => {
     assert.ok(hit >= 5, `${want} ${hit}/7`);
   }
 });
+test("기록 화면의 횟수는 답이 나온 제안만 센다", () => {
+  const S = [1, 2, 3, 4].map(i => ({ id: i, slot: i < 4 ? "after" : "wake" })), R = [[1, "accept"], [1, "done"], [2, "refuse"], [3, "accept"], [3, "not_done"], [4, "accept"]].map(([s, type]) => ({ suggestion_id: s, type }));
+  assert.deepEqual(E.evidence(S, R), [{ slot: "after", n: 2, done: 1 }]);
+});
