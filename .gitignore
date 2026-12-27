@@ -1,0 +1,7 @@
+node_modules/
+www/
+build/
+preview.html
+.DS_Store
+# 저장소가 비공개인지 확인하기 전에는 기록이 올라가지 않게 막는다. 확인한 뒤 아래 줄을 지운다.
+data/exports/*.json

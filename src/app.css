@@ -1,0 +1,65 @@
+:root{--ink:#1c2541;--sub:#56607f;--line:#d3d9eb;--page:#f3f5fc;--card:#fff;--act:#3646b5;--act-soft:#e3e7fb;--pal:#f2b84b;--sky:#dbe3fb}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);background:var(--page);line-height:1.5;word-break:keep-all;overflow-wrap:break-word}
+#app{max-width:480px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--page)}
+main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pad{padding:24px;display:flex;flex-direction:column;flex:1}
+.grow{flex:1;min-height:20px}
+h1{font-size:25px;line-height:1.4;letter-spacing:-.02em;font-weight:700;text-wrap:balance}
+h2{font-size:16px;font-weight:700}
+.sub{color:var(--sub);font-size:15px}
+.fine{color:var(--sub);font-size:13px}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:14px;min-height:52px;padding:12px 16px;font-size:16px;font-weight:600;transition:background .15s}
+button:active{background:var(--act-soft)}
+button:focus-visible,input:focus-visible{outline:3px solid #8f9cf0;outline-offset:2px}
+.main{background:var(--act);border-color:var(--act);color:#fff}
+.main:active{background:#2a3895}
+.plain{border:0;background:none;color:var(--sub);min-height:44px;padding:8px 0;text-align:left;align-self:flex-start;font-weight:500;font-size:15px}
+.stack{display:grid;gap:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair button{min-height:112px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 14px;font-size:15px;font-weight:500;border-radius:22px}
+.on{background:var(--act-soft);border-color:var(--act)}
+label{display:block;font-size:15px}
+input[type=text],input[type=time]{font:inherit;font-size:17px;color:inherit;width:100%;min-height:52px;margin-top:6px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;min-height:48px;padding:0;font-size:20px}
+.step b{min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+.switch{appearance:none;width:52px;height:32px;border-radius:16px;background:#c3cae0;position:relative;flex:none;cursor:pointer;transition:background .15s}
+.switch:after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .15s}
+.switch:checked{background:var(--act)}.switch:checked:after{transform:translateX(20px)}
+/* 하루 선: 일어난 때부터 잠들 때까지, 비서가 지금 위치에 서 있다 */
+.scene{position:relative;height:250px;background:var(--sky);flex:none;transition:background .4s;overflow:hidden}
+.scene.tired{background:#cfd1ea}.scene.joy{background:#ffe7b5}
+.track{position:absolute;left:28px;right:28px;bottom:44px;height:4px;border-radius:2px;background:#fff}
+.past{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--ink)}
+.pal{position:absolute;bottom:4px;width:108px;height:98px;transform:translateX(-50%);transition:left .5s ease}
+.flag{position:absolute;bottom:0;width:2px;height:150px;background:var(--act)}
+.flag span{position:absolute;bottom:100%;background:var(--act);color:#fff;font-size:14px;font-weight:700;padding:5px 11px;border-radius:14px;white-space:nowrap;font-variant-numeric:tabular-nums;transform:translateX(-50%);left:1px}
+.flag.l span{transform:translateX(-14px)}.flag.r span{transform:translateX(calc(-100% + 14px))}
+.ends{position:absolute;left:28px;right:28px;bottom:14px;display:flex;justify-content:space-between;font-size:13px;color:#3d4768;font-variant-numeric:tabular-nums}
+.say{font-size:27px;line-height:1.4;font-weight:700;letter-spacing:-.025em;text-wrap:balance}
+.say+.sub{margin-top:12px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--card);flex:none}
+nav button{border:0;border-radius:0;background:none;min-height:56px;font-size:15px;font-weight:500;color:var(--sub)}
+nav button[aria-current]{color:var(--act);font-weight:700;box-shadow:inset 0 3px var(--act)}
+.sec{padding:20px 0;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.days i{aspect-ratio:1;border-radius:10px;border:2px solid var(--line);font-style:normal;font-size:13px;display:grid;place-items:center;color:var(--sub);font-variant-numeric:tabular-nums}
+.days .done{background:var(--act);border-color:var(--act);color:#fff}
+.days .rest{background:#ffe7b5;border-color:#ffe7b5;color:var(--ink)}
+.days .miss{border-color:var(--act);color:var(--act)}
+.key{display:flex;gap:16px;margin-top:12px;font-size:13px;color:var(--sub)}
+.key b{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;border:2px solid var(--act)}
+.key .d{background:var(--act)}.key .r{background:#ffe7b5;border-color:#ffe7b5}
+ul{list-style:none;padding:0}
+li{padding:11px 0;display:flex;justify-content:space-between;gap:16px;font-size:15px}
+li+li{border-top:1px solid var(--line)}
+li span:last-child{color:var(--sub);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.pal .b{animation:br 4s ease-in-out infinite;transform-origin:66px 116px}@keyframes br{50%{transform:scaleY(1.03)}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-height:640px){.scene{height:200px}.flag{height:112px}.pal{width:88px;height:80px}.say{font-size:23px}}
